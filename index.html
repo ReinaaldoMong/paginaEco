@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>EcoPuntos | Reciclaje con QR</title>
+		<meta name="description" content="Escanea el QR del basurero inteligente, acumula puntos por reciclar y canjéalos en locales aliados." />
+		<link rel="preconnect" href="https://unpkg.com" />
+		<style>
+			:root {
+				--bg: #d4c5b0;
+				--card: #ffffff;
+				--muted: #7a7565;
+				--text: #2d2d2d;
+				--accent: #2d5f3f;
+				--accent-light: #4a8b5f;
+				--border: #e8e0d5;
+				--sidebar-bg: #f5f5f5;
+			}
+			* { box-sizing: border-box; margin: 0; padding: 0; }
+			html, body { height: 100%; }
+			body {
+				margin: 0;
+				font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+				background: var(--bg);
+				color: var(--text);
+			}
+			.app-layout {
+				display: flex;
+				min-height: 100vh;
+			}
+			.sidebar {
+				width: 280px;
+				background: var(--card);
+				padding: 32px 24px;
+				display: flex;
+				flex-direction: column;
+				gap: 24px;
+				box-shadow: 2px 0 8px rgba(0,0,0,0.06);
+			}
+			.main-content {
+				flex: 1;
+				padding: 40px;
+				overflow-y: auto;
+			}
+			.brand {
+				text-align: center;
+			}
+			.brand h1 {
+				font-size: 24px;
+				color: var(--accent);
+				font-weight: 700;
+				margin-bottom: 4px;
+			}
+			.brand p {
+				font-size: 13px;
+				color: var(--muted);
+			}
+			.user-info {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				padding: 12px;
+				background: #f9f9f9;
+				border-radius: 12px;
+				border: 1px solid var(--border);
+			}
+			.avatar {
+				width: 40px;
+				height: 40px;
+				border-radius: 50%;
+				background: #e8d5c4;
+				display: grid;
+				place-items: center;
+				font-weight: 600;
+				color: #8b6f47;
+				font-size: 14px;
+			}
+			.user-meta { display: flex; flex-direction: column; flex: 1; }
+			.user-meta small { color: var(--muted); font-size: 12px; }
+			.points { font-weight: 700; color: var(--accent); }
+			.btn {
+				cursor: pointer;
+				border: none;
+				background: #e8e0d5;
+				color: var(--text);
+				padding: 12px 16px;
+				border-radius: 10px;
+				transition: 200ms;
+				font-weight: 500;
+				font-size: 14px;
+			}
+			.btn:hover { background: #d4c5b0; }
+			.btn.primary {
+				background: var(--accent);
+				color: white;
+				font-weight: 600;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				gap: 8px;
+			}
+			.btn.primary:hover { background: var(--accent-light); }
+			.btn.danger { background: #dc3545; color: white; }
+			.btn.ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+			.btn.ghost:hover { background: #f5f5f5; color: var(--text); }
+			.hidden { display: none !important; }
+			.nav-menu {
+				display: flex;
+				flex-direction: column;
+				gap: 8px;
+			}
+			.nav-item {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				padding: 12px 16px;
+				border-radius: 10px;
+				color: var(--text);
+				text-decoration: none;
+				transition: 150ms;
+				cursor: pointer;
+				font-size: 14px;
+			}
+			.nav-item:hover { background: #f5f5f5; }
+			.nav-item.active { background: #e8f5e9; color: var(--accent); font-weight: 600; }
+			.nav-icon {
+				width: 20px;
+				height: 20px;
+				display: grid;
+				place-items: center;
+				color: var(--accent);
+			}
+			.card {
+				background: var(--card);
+				border-radius: 20px;
+				padding: 24px;
+				box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+				margin-bottom: 24px;
+			}
+			.card h2 {
+				margin: 0 0 16px 0;
+				font-size: 20px;
+				color: var(--accent);
+				font-weight: 700;
+			}
+			.muted { color: var(--muted); }
+			.small { font-size: 12px; }
+			.stack { display: flex; flex-direction: column; gap: 12px; }
+			.row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+			.between { justify-content: space-between; }
+			.offer {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 12px;
+				border: 1px solid var(--border);
+				padding: 16px;
+				border-radius: 12px;
+				background: #f9f9f9;
+			}
+			.pill {
+				display: inline-block;
+				padding: 4px 10px;
+				border-radius: 999px;
+				background: #e8f5e9;
+				color: var(--accent);
+				font-size: 12px;
+				font-weight: 600;
+			}
+			.voucher {
+				border: 1px dashed var(--accent);
+				background: #e8f5e9;
+				padding: 12px;
+				border-radius: 12px;
+				color: var(--accent);
+			}
+			.section-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+			.kpi {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				gap: 16px;
+				margin-top: 16px;
+			}
+			.kpi .tile {
+				border: 1px solid var(--border);
+				background: #f9f9f9;
+				padding: 16px;
+				border-radius: 12px;
+			}
+			.kpi .tile h3 {
+				margin: 0;
+				font-size: 12px;
+				color: var(--muted);
+				font-weight: 500;
+			}
+			.kpi .tile p {
+				margin: 8px 0 0 0;
+				font-size: 24px;
+				font-weight: 700;
+				color: var(--text);
+			}
+			.qr-container { display: none; margin-top: 16px; }
+			.qr-container.active { display: block; }
+			#qr-reader { width: 100%; }
+			.toast {
+				position: fixed;
+				right: 20px;
+				bottom: 20px;
+				background: var(--accent);
+				color: white;
+				padding: 14px 18px;
+				border-radius: 12px;
+				box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+				display: none;
+				font-weight: 500;
+			}
+			.form-inline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+			input[type="text"] {
+				background: #f9f9f9;
+				border: 1px solid var(--border);
+				color: var(--text);
+				padding: 12px 16px;
+				border-radius: 10px;
+				min-width: 200px;
+				font-size: 14px;
+			}
+			input[type="text"]:focus {
+				outline: none;
+				border-color: var(--accent);
+			}
+			.h3-section { margin: 16px 0 8px 0; }
+			.mt-16 { margin-top: 16px; }
+
+			/* ---------- Ranking ---------- */
+			.ranking-header {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				margin-bottom: 20px;
+			}
+			.ranking-header h2 {
+				margin: 0;
+				display: flex;
+				align-items: center;
+				gap: 8px;
+			}
+			.user-position {
+				background: #e8f5e9;
+				color: var(--accent);
+				padding: 6px 12px;
+				border-radius: 20px;
+				font-size: 13px;
+				font-weight: 600;
+				display: flex;
+				align-items: center;
+				gap: 4px;
+			}
+			.ranking-list {
+				display: flex;
+				flex-direction: column;
+				gap: 12px;
+			}
+			.ranking-item {
+				display: flex;
+				align-items: center;
+				gap: 16px;
+				padding: 12px;
+				border-radius: 12px;
+				transition: 150ms;
+			}
+			.ranking-item:hover { background: #f9f9f9; }
+			.ranking-item.highlight { background: #fff9e6; border: 2px solid #fbbf24; }
+			.rank-number {
+				font-weight: 700;
+				font-size: 16px;
+				width: 24px;
+				text-align: center;
+				color: var(--muted);
+			}
+			.rank-avatar {
+				width: 40px;
+				height: 40px;
+				border-radius: 50%;
+				background: #e8d5c4;
+				display: grid;
+				place-items: center;
+				font-weight: 600;
+				color: #8b6f47;
+				font-size: 14px;
+			}
+			.rank-gold .rank-avatar { background: linear-gradient(135deg, #ffd700, #ffed4e); color: #7a5c00; }
+			.rank-silver .rank-avatar { background: linear-gradient(135deg, #c0c0c0, #e8e8e8); color: #555; }
+			.rank-bronze .rank-avatar { background: linear-gradient(135deg, #cd7f32, #e6a04e); color: #5c3d1f; }
+			.rank-info {
+				flex: 1;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+			}
+			.student-name {
+				font-weight: 600;
+				color: var(--text);
+				font-size: 15px;
+			}
+			.student-points {
+				font-weight: 700;
+				color: var(--text);
+				font-size: 15px;
+			}
+
+			/* ---------- Responsive ---------- */
+			@media (max-width: 1024px) {
+				.app-layout { flex-direction: column; }
+				.sidebar {
+					width: 100%;
+					padding: 20px;
+				}
+				.main-content { padding: 24px 20px; }
+			}
+			@media (max-width: 640px) {
+				.main-content { padding: 16px 12px; }
+				.brand h1 { font-size: 16px; }
+				.brand p { font-size: 11px; }
+				.btn { padding: 10px 12px; }
+				.kpi { grid-template-columns: repeat(2, 1fr); }
+				.offer { flex-direction: column; align-items: stretch; }
+				.offer .row { justify-content: space-between; }
+				.form-inline { flex-direction: column; align-items: stretch; }
+				.form-inline input[type="text"] { min-width: 0; width: 100%; }
+				.form-inline .btn { width: 100%; }
+			}
+			@media (max-width: 400px) {
+				.kpi { grid-template-columns: 1fr; }
+				.row { gap: 8px; }
+				.card { padding: 14px; }
+			}
+		</style>
+	</head>
+	<body>
+		<div class="app-layout">
+			<!-- Sidebar -->
+			<aside class="sidebar">
+				<div class="brand">
+					<h1>Ecocampus</h1>
+					<p>Iniciar sesión</p>
+				</div>
+
+				<div class="user-info" id="userCard">
+					<div class="avatar" id="userAvatar">📧</div>
+					<div class="user-meta">
+						<div class="muted small">Corro electrónico</div>
+					</div>
+				</div>
+
+				<button class="btn primary" id="btnStartScan">
+					<span>📷</span> Escanear & Reciclar
+				</button>
+
+				<nav class="nav-menu">
+					<a href="#" class="nav-item">
+						<span class="nav-icon">🏆</span>
+						Mis ECO-logros
+					</a>
+					<a href="#" class="nav-item">
+						<span class="nav-icon">💰</span>
+						Canjear puntos
+					</a>
+					<a href="#" class="nav-item">
+						<span class="nav-icon">🌍</span>
+						Impacto ambiental
+					</a>
+					<a href="#" class="nav-item active">
+						<span class="nav-icon">📊</span>
+						Ranking campus
+					</a>
+				</nav>
+
+				<button class="btn ghost" id="btnSutil" title="Ganar 30 puntos">sutil</button>
+			</aside>
+
+			<!-- Main Content -->
+			<main class="main-content">
+				<!-- QR Scanner (Hidden by default) -->
+				<div class="qr-container" id="qrContainer">
+					<div class="card">
+						<h2>Escanear QR del basurero</h2>
+						<p class="muted">Permite acceso a la cámara para leer el QR del basurero inteligente.</p>
+						<div id="qr-reader"></div>
+						<button class="btn" id="btnStopScan">Detener escáner</button>
+					</div>
+				</div>
+
+				<!-- Ranking Card -->
+				<section class="card">
+					<div class="ranking-header">
+						<h2>🏆 Ranking campus</h2>
+						<div class="user-position">
+							<span>🏅</span>
+							<span>Tu posición: <strong id="userPosition">34°</strong></span>
+						</div>
+					</div>
+					<div class="ranking-list" id="rankingList">
+						<!-- Rendered by JS -->
+					</div>
+				</section>
+
+				<!-- Canjear Puntos Section -->
+				<section class="card">
+					<div class="ranking-header">
+						<h2>💰 Canjear mis puntos</h2>
+						<span class="user-position" id="balancePill">
+							<span>💎</span>
+							<span>Saldo: <strong id="userPoints">0</strong> pts</span>
+						</span>
+					</div>
+					<div class="stack" id="offersList"></div>
+					<h3 class="h3-section">Mis canjes realizados</h3>
+					<div class="stack" id="redemptionsList">
+						<p class="muted" id="noRedemptions">Aún no tienes canjes. ¡Escanea y acumula!</p>
+					</div>
+				</section>
+
+				<section class="card hidden">
+					<h2>Configuración de usuario</h2>
+					<div class="form-inline">
+						<input type="text" id="inputUser" placeholder="Ej: Ana, Luis, RecyclePro" />
+						<button class="btn" id="btnSetUser">Guardar</button>
+						<button class="btn danger" id="btnReset">Reiniciar</button>
+					</div>
+				</section>
+			</main>
+		</div>
+
+		<div class="toast" id="toast"></div>
+
+		<script src="https://unpkg.com/html5-qrcode@2.3.10/html5-qrcode.min.js"></script>
+		<script>
+			// ----- Estado y persistencia -----
+			const LS_USERS = 'ecopuntos_users';
+			const LS_CURRENT = 'ecopuntos_current_user';
+
+			function getUsers() {
+				try { return JSON.parse(localStorage.getItem(LS_USERS)) || {}; } catch { return {}; }
+			}
+			function saveUsers(users) {
+				localStorage.setItem(LS_USERS, JSON.stringify(users));
+			}
+			function getCurrentUserName() {
+				return localStorage.getItem(LS_CURRENT) || '';
+			}
+			function setCurrentUserName(name) {
+				localStorage.setItem(LS_CURRENT, name);
+			}
+			function ensureUser(users, name) {
+				if (!users[name]) users[name] = { points: 0, redemptions: [] };
+				return users[name];
+			}
+
+			// ----- Utilidades -----
+			function showToast(msg, type = 'ok') {
+				const el = document.getElementById('toast');
+				el.textContent = msg;
+				el.style.display = 'block';
+				setTimeout(() => el.style.display = 'none', 3000);
+			}
+			function randomAlnum(n) {
+				const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+				let s = '';
+				for (let i = 0; i < n; i++) s += chars[Math.floor(Math.random() * chars.length)];
+				return s;
+			}
+
+			// ----- Ofertas -----
+			const OFFERS = [
+				{ id: 'cafe-peq-castano-10', name: 'cafe pequeño castaño', reward: '10% de descuento', cost: 50 },
+				{ id: 'bmarket-bolsa', name: 'B market', reward: 'Cualquier producto 20% desc', cost: 150 },
+				{ id: 'movilidad-30', name: 'Movilidad Urbana', reward: '30 min e-scooter', cost: 200 },
+				{ id: 'cine-verde', name: 'Cine Verde', reward: 'Entrada 2x1', cost: 180 },
+			];
+
+			// ----- Ranking del campus -----
+			const RANKING_DATA = [
+				{ name: 'Sofía Martínez', points: 2450 },
+				{ name: 'Diego Fernández', points: 2180 },
+				{ name: 'Valentina López', points: 1920 },
+				{ name: 'Mateo García', points: 1650 },
+				{ name: 'Isabella Rodríguez', points: 1480 },
+				{ name: 'Santiago Pérez', points: 1320 },
+				{ name: 'Camila Torres', points: 1150 },
+				{ name: 'Sebastián Ramírez', points: 980 },
+				{ name: 'Lucía Morales', points: 850 },
+				{ name: 'Nicolás Castro', points: 720 },
+			];
+
+			function renderRanking() {
+				const list = document.getElementById('rankingList');
+				if (!list) return;
+				list.innerHTML = '';
+				RANKING_DATA.forEach((student, idx) => {
+					const rank = idx + 1;
+					const item = document.createElement('div');
+					item.className = 'ranking-item';
+					if (rank === 1) item.classList.add('rank-gold');
+					else if (rank === 2) item.classList.add('rank-silver');
+					else if (rank === 3) item.classList.add('rank-bronze');
+					
+					const initial = student.name.charAt(0).toUpperCase();
+					item.innerHTML = `
+						<div class="rank-number">${rank}</div>
+						<div class="rank-avatar">${initial}</div>
+						<div class="rank-info">
+							<div class="student-name">${student.name}</div>
+							<div class="student-points">${student.points} pt</div>
+						</div>
+					`;
+					list.appendChild(item);
+				});
+			}
+
+			// ----- QR: parsing de puntos -----
+			function extractPointsFromQr(text) {
+				let params = new URLSearchParams();
+				try {
+					// Soporta URL completas
+					const u1 = new URL(text);
+					params = u1.searchParams;
+				} catch {
+					// Soporta strings tipo query o rutas
+					try {
+						const base = window.location.origin;
+						const u2 = new URL(text.startsWith('?') ? text : (text.includes('?') ? text : ('/?q=' + encodeURIComponent(text))), base);
+						params = u2.searchParams;
+					} catch {}
+				}
+				const keys = ['points', 'puntos', 'pts', 'credit', 'cantidad', 'amount'];
+				for (const k of keys) {
+					const v = params.get(k);
+					if (v !== null) {
+						const n = parseInt(v, 10);
+						if (!isNaN(n) && n > 0) return n;
+					}
+				}
+				// Regex de fallback: X=PUNTOS o PTS=X
+				const m = text.match(/(?:puntos|pts)\s*[=:\-]\s*(\d{1,6})/i);
+				if (m) {
+					const n = parseInt(m[1], 10);
+					if (!isNaN(n) && n > 0) return n;
+				}
+				// Heurística por contenido
+				if (/smart\s*bin|basurero|bin=|contenedor/i.test(text)) return 10;
+				return 5; // último recurso
+			}
+
+			// ----- UI dinámico -----
+			const elAvatar = document.getElementById('userAvatar');
+			const elOffers = document.getElementById('offersList');
+			const elRedemptions = document.getElementById('redemptionsList');
+			const elNoRedemptions = document.getElementById('noRedemptions');
+			const elUserPosition = document.getElementById('userPosition');
+			const elUserPoints = document.getElementById('userPoints');
+
+			function renderOffers(currentPoints) {
+				elOffers.innerHTML = '';
+				OFFERS.forEach(of => {
+					const row = document.createElement('div');
+					row.className = 'offer';
+					row.innerHTML = `
+						<div>
+							<strong>${of.name}</strong><br />
+							<span class="muted">${of.reward}</span>
+						</div>
+						<div class="row">
+							<span class="pill">Costo: ${of.cost} pts</span>
+							<button class="btn ${currentPoints >= of.cost ? 'primary' : ''}" data-offer="${of.id}" ${currentPoints < of.cost ? 'disabled' : ''}>Canjear</button>
+						</div>`;
+					elOffers.appendChild(row);
+				});
+			}
+
+			function renderRedemptions(user) {
+				elRedemptions.innerHTML = '';
+				if (!user.redemptions || user.redemptions.length === 0) {
+					elRedemptions.appendChild(elNoRedemptions);
+					elNoRedemptions.style.display = 'block';
+					return;
+				}
+				elNoRedemptions.style.display = 'none';
+				user.redemptions.slice().reverse().forEach(r => {
+					const div = document.createElement('div');
+					div.className = 'voucher';
+					const dt = new Date(r.date);
+					div.innerHTML = `
+						<div class="row between">
+							<div>
+								<strong>${r.offerName}</strong> · <span class="muted">${r.reward}</span>
+								<div class="muted small">${dt.toLocaleString()}</div>
+							</div>
+							<div class="pill">Código: ${r.code}</div>
+						</div>`;
+					elRedemptions.appendChild(div);
+				});
+			}
+
+			function firstLetter(name) {
+				const t = (name || 'U').trim();
+				return t ? t[0].toUpperCase() : 'U';
+			}
+
+			function updateUI(lastCredit = 0) {
+				const users = getUsers();
+				const name = getCurrentUserName() || 'Invitado';
+				const user = ensureUser(users, name);
+				if (elAvatar) elAvatar.textContent = firstLetter(name);
+				if (elUserPosition) elUserPosition.textContent = '34°';
+				if (elUserPoints) elUserPoints.textContent = user.points;
+				if (elOffers) renderOffers(user.points);
+				if (elRedemptions) renderRedemptions(user);
+			}
+
+			// ----- Escáner QR -----
+			let scanner = null;
+			let scannerActive = false;
+			const elQrContainer = document.getElementById('qrContainer');
+			const elBtnStart = document.getElementById('btnStartScan');
+			const elBtnStop = document.getElementById('btnStopScan');
+
+			function getQrBoxSize() {
+				const holder = document.getElementById('qr-reader');
+				const w = holder ? holder.clientWidth : window.innerWidth * 0.9;
+				const size = Math.max(200, Math.min(320, Math.floor(w * 0.9)));
+				return { width: size, height: size };
+			}
+
+			async function startScanner() {
+				if (scannerActive) return;
+				elQrContainer.classList.add('active');
+				elBtnStart.classList.add('hidden');
+				elBtnStop.classList.remove('hidden');
+				// Usa el componente con UI incluida (también ofrece subir imagen)
+				const config = { fps: 10, qrbox: getQrBoxSize(), rememberLastUsedCamera: true, showTorchButtonIfSupported: true };
+				const verbose = false;
+				scanner = new Html5QrcodeScanner('qr-reader', config, verbose);
+				scanner.render(onScanSuccess, onScanError);
+				scannerActive = true;
+			}
+			function stopScanner() {
+				if (!scannerActive) return;
+				// Html5QrcodeScanner no expone stop directo; destruimos el contenedor y reiniciamos la UI
+				const holder = document.getElementById('qr-reader');
+				holder.innerHTML = '';
+				scanner.clear && scanner.clear();
+				scanner = null;
+				scannerActive = false;
+				elQrContainer.classList.remove('active');
+				elBtnStart.classList.remove('hidden');
+				elBtnStop.classList.add('hidden');
+			}
+
+			function onScanSuccess(decodedText) {
+				// Procesar, acreditar y detener
+				const credit = extractPointsFromQr(decodedText);
+				const users = getUsers();
+				const name = getCurrentUserName() || 'Invitado';
+				const user = ensureUser(users, name);
+				user.points = (user.points || 0) + credit;
+				saveUsers(users);
+				updateUI(credit);
+				showToast(`¡+${credit} puntos acreditados!`, 'ok');
+				stopScanner();
+			}
+			function onScanError(err) {
+				// Sin ruido; se llama seguido. Podemos mostrar problemas puntuales.
+			}
+
+			// ----- Canjes -----
+			elOffers.addEventListener('click', (e) => {
+				const btn = e.target.closest('button[data-offer]');
+				if (!btn) return;
+				const offerId = btn.getAttribute('data-offer');
+				const offer = OFFERS.find(o => o.id === offerId);
+				const users = getUsers();
+				const name = getCurrentUserName() || 'Invitado';
+				const user = ensureUser(users, name);
+				if (user.points < offer.cost) {
+					showToast('No tienes puntos suficientes para este canje', 'warn');
+					return;
+				}
+				user.points -= offer.cost;
+				const code = `ECO-${randomAlnum(4)}-${randomAlnum(4)}`;
+				user.redemptions.push({ offerId: offer.id, offerName: offer.name, reward: offer.reward, code, date: new Date().toISOString() });
+				saveUsers(users);
+				updateUI(0);
+				showToast(`Canje realizado: código ${code}`, 'ok');
+			});
+
+			// ----- Botón sutil: agrega 30 puntos -----
+			document.getElementById('btnSutil').addEventListener('click', () => {
+				const users = getUsers();
+				const name = getCurrentUserName() || 'Invitado';
+				const user = ensureUser(users, name);
+				user.points = (user.points || 0) + 30;
+				saveUsers(users);
+				updateUI(30);
+				showToast('Felicidades, ganaste 30 puntos');
+			});
+
+			// ----- Usuario: set/cambiar y reset -----
+			const btnSetUser = document.getElementById('btnSetUser');
+			if (btnSetUser) {
+				btnSetUser.addEventListener('click', () => {
+					const input = document.getElementById('inputUser');
+					const name = (input.value || '').trim();
+					if (!name) { showToast('Ingresa un nombre de usuario'); return; }
+					const users = getUsers();
+					ensureUser(users, name);
+					saveUsers(users);
+					setCurrentUserName(name);
+					updateUI(0);
+					showToast(`Usuario activo: ${name}`);
+				});
+			}
+			const btnReset = document.getElementById('btnReset');
+			if (btnReset) {
+				btnReset.addEventListener('click', () => {
+					if (confirm('Esto borrará todos los datos locales de EcoPuntos en este navegador. ¿Continuar?')) {
+						localStorage.removeItem(LS_USERS);
+						localStorage.removeItem(LS_CURRENT);
+						updateUI(0);
+						showToast('Datos locales reiniciados');
+					}
+				});
+			}
+
+			// ----- Escáner: controles -----
+			elBtnStart.addEventListener('click', startScanner);
+			elBtnStop.addEventListener('click', stopScanner);
+
+			// ----- Bootstrap -----
+			(function init() {
+				// Usuario por defecto si no existe
+				if (!getCurrentUserName()) {
+					setCurrentUserName('Invitado');
+					const users = getUsers();
+					ensureUser(users, 'Invitado');
+					saveUsers(users);
+				}
+				updateUI(0);
+				renderRanking();
+			})();
+		</script>
+	</body>
+</html>
+
